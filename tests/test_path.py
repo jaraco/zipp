@@ -565,6 +565,62 @@ class TestPath(unittest.TestCase):
         with self.assertRaises(ValueError):
             root.glob('')
 
+    def test_glob_non_directory(self):
+        zf = self.enterContext(zipfile.ZipFile(io.BytesIO(), 'w'))
+        zf.writestr('a.txt', b'a')
+        zf.writestr('a.txt.bak', b'bak')
+        zf.writestr('foo', b'foo')
+        zf.writestr('foobar', b'foobar')
+        zf.writestr('foobar/x.txt', b'x')
+        zf.writestr('b/c.txt', b'c')
+        root = zipfile.Path(zf)
+
+        result = (root / 'a.txt').glob('*')
+        assert next(result, None) is None
+        assert list((root / 'a.txt').glob('**')) == [root / 'a.txt']
+        assert list((root / 'a').glob('*.txt')) == []
+        assert list((root / 'a').glob('**')) == []
+        assert list((root / 'missing').glob('**')) == []
+        assert list((root / 'b' / 'c').glob('*.txt')) == []
+        assert list((root / 'foo').glob('*')) == []
+        assert list((root / 'foo').glob('**')) == [root / 'foo']
+        assert list((root / 'foo').glob('**/*')) == []
+        assert list((root / 'foo').glob('**/')) == []
+        assert list((root / 'foo').glob('foo')) == []
+        assert list((root / 'foo').rglob('*')) == []
+        assert list((root / 'foo').rglob('*.txt')) == []
+        assert list((root / 'foo').rglob('')) == []
+        assert list((root / 'missing/').glob('*')) == []
+        assert list((root / 'b').glob('*.txt')) == [zipfile.Path(zf, 'b/c.txt')]
+
+        with self.assertRaises(ValueError):
+            (root / 'a.txt').glob('')
+        with self.assertRaises(ValueError):
+            (root / 'a.txt').glob('**foo')
+
+    def test_glob_non_directory_duplicate_entries(self):
+        zf = self.enterContext(zipfile.ZipFile(io.BytesIO(), 'w'))
+        zf.writestr('foo', b'foo1')
+        with self.assertWarns(UserWarning):
+            zf.writestr('foo', b'foo2')
+        zf.writestr('foobar', b'foobar')
+        root = zipfile.Path(zf)
+
+        assert list((root / 'foo').glob('**')) == [root / 'foo', root / 'foo']
+        assert list((root / 'foo').glob('*')) == []
+
+    @pass_alpharep
+    def test_glob_non_directory_alpharep(self, alpharep):
+        root = zipfile.Path(alpharep)
+        assert list((root / 'a.txt').glob('**')) == [root / 'a.txt']
+        assert list((root / 'a').glob('**')) == []
+        assert list((root / 'a').glob('*.txt')) == []
+        assert list((root / 'b' / 'c').glob('*.txt')) == []
+        assert list((root / 'b').glob('*.txt')) == [
+            zipfile.Path(alpharep, 'b/c.txt'),
+            zipfile.Path(alpharep, 'b/f.txt'),
+        ]
+
     @pass_alpharep
     def test_eq_hash(self, alpharep):
         root = zipfile.Path(alpharep)

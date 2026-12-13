@@ -1,0 +1,1 @@
+``Path.glob`` and ``Path.rglob`` no longer match sibling archive entries sharing a name prefix when called on a non-directory path, while preserving self-matches such as ``glob('**')`` on existing files.

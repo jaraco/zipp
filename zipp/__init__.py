@@ -416,7 +416,12 @@ class Path:
         prefix = re.escape(self.at)
         tr = Translator(seps='/')
         matches = re.compile(prefix + tr.translate(pattern)).fullmatch
-        return map(self._next, filter(matches, self.root.namelist()))
+        names = (
+            self.root.namelist()
+            if self.is_dir()
+            else filter(self.at.__eq__, self.root.namelist())
+        )
+        return map(self._next, filter(matches, names))
 
     def rglob(self, pattern):
         return self.glob(f'**/{pattern}')
