@@ -581,6 +581,16 @@ class TestPath(unittest.TestCase):
         root = zipfile.Path(alpharep)
         assert not root.joinpath('a.txt').is_symlink()
         assert root.joinpath('n.txt').is_symlink()
+        assert not root.is_symlink()
+        assert not root.joinpath('missing.txt').is_symlink()
+
+    @pass_alpharep
+    def test_exists(self, alpharep):
+        root = zipfile.Path(alpharep)
+        assert root.exists()
+        assert root.joinpath('a.txt').exists()
+        assert root.joinpath('b').exists()
+        assert not root.joinpath('missing.txt').exists()
 
     @pass_alpharep
     def test_relative_to(self, alpharep):
