@@ -390,7 +390,7 @@ class Path:
         return self.exists() and not self.is_dir()
 
     def exists(self):
-        return self.at in self.root._name_set()
+        return not self.at or self.at in self.root._name_set()
 
     def iterdir(self):
         if not self.is_dir():
@@ -405,6 +405,8 @@ class Path:
         """
         Return whether this path is a symlink.
         """
+        if not self.at or not self.exists():
+            return False
         info = self.root.getinfo(self.at)
         mode = info.external_attr >> 16
         return stat.S_ISLNK(mode)
