@@ -2,7 +2,3 @@
 ``Path.is_symlink()`` now returns ``False`` for the root and for
 missing paths instead of raising ``KeyError``, matching
 ``pathlib.Path`` semantics.
-
-
-
-
