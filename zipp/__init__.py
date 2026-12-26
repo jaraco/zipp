@@ -68,18 +68,6 @@ def _ancestry(path):
         path, _tail = posixpath.split(path)
 
 
-_dedupe = dict.fromkeys
-"""Deduplicate an iterable in original order"""
-
-
-def _difference(minuend, subtrahend):
-    """
-    Return items in minuend not in subtrahend, retaining order
-    with O(1) lookup.
-    """
-    return itertools.filterfalse(set(subtrahend).__contains__, minuend)
-
-
 class InitializedState:
     """
     Mix-in to save the initialization state for pickling.
@@ -110,9 +98,17 @@ class CompleteDirs(InitializedState, zipfile.ZipFile):
 
     @staticmethod
     def _implied_dirs(names):
-        parents = itertools.chain.from_iterable(map(_parents, names))
-        as_dirs = (p + posixpath.sep for p in parents)
-        return _dedupe(_difference(as_dirs, names))
+        explicit = set(names)
+        implied = {}
+        for name in names:
+            for parent in _parents(name):
+                directory = parent + posixpath.sep
+                if directory in implied:
+                    # The first visit already walked all of its ancestors.
+                    break
+                if directory not in explicit:
+                    implied[directory] = None
+        return implied
 
     def namelist(self):
         names = super().namelist()

@@ -5,6 +5,7 @@ import pickle
 import stat
 import sys
 import unittest
+from unittest import mock
 
 import jaraco.itertools
 from jaraco.functools import compose
@@ -614,6 +615,21 @@ class TestPath(unittest.TestCase):
         first, *_rest = restored_1.iterdir()
         assert first.read_text(encoding='utf-8').startswith('content of ')
         restored_1.root.close()
+
+    def test_implied_dirs_shared_parent(self):
+        names = ['a/b/c/one', 'a/b/', 'a/b/c/two']
+        parents = zipfile._path._parents
+        visited = []
+
+        def tracked(name):
+            for parent in parents(name):
+                visited.append(parent)
+                yield parent
+
+        with mock.patch.object(zipfile._path, '_parents', tracked):
+            implied = zipfile._path.CompleteDirs._implied_dirs(names)
+        assert list(implied) == ['a/b/c/', 'a/']
+        assert visited.count('a/b') == 1
 
     @pass_alpharep
     def test_extract_orig_with_implied_dirs(self, alpharep):
