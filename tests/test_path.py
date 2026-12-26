@@ -496,6 +496,23 @@ class TestPath(unittest.TestCase):
 
         assert list(root.glob("**/*.txt")) == list(root.rglob("*.txt"))
 
+        # '**' matches zero or more directories, as in pathlib,
+        # so files at the root and directly under 'b' are included.
+        assert {path.at for path in root.rglob("*.txt")} == {
+            "a.txt",
+            "n.txt",
+            "b/c.txt",
+            "b/d/e.txt",
+            "b/f.txt",
+            "g/h/i.txt",
+        }
+        assert {path.at for path in root.glob("b/**/*.txt")} == {
+            "b/c.txt",
+            "b/d/e.txt",
+            "b/f.txt",
+        }
+        assert {path.at for path in root.glob("b/**/c.txt")} == {"b/c.txt"}
+
     @pass_alpharep
     def test_glob_dirs(self, alpharep):
         root = zipfile.Path(alpharep)
