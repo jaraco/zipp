@@ -91,17 +91,32 @@ class TestPath(unittest.TestCase):
     def test_iterdir_and_types(self, alpharep):
         root = zipfile.Path(alpharep)
         assert root.is_dir()
-        a, n, b, g, j = root.iterdir()  # noqa: RUF059
+        paths = {path.name: path for path in root.iterdir()}
+        assert set(paths) == {'a.txt', 'n.txt', 'b', 'g', 'j'}
+        a, b, g = (paths[name] for name in ('a.txt', 'b', 'g'))
         assert a.is_file()
         assert b.is_dir()
         assert g.is_dir()
-        c, f, d = b.iterdir()
+        b_paths = {path.name: path for path in b.iterdir()}
+        assert set(b_paths) == {'c.txt', 'f.txt', 'd'}
+        c, f, d = (b_paths[name] for name in ('c.txt', 'f.txt', 'd'))
         assert c.is_file() and f.is_file()
         (e,) = d.iterdir()
         assert e.is_file()
         (h,) = g.iterdir()
         (i,) = h.iterdir()
         assert i.is_file()
+
+    @pass_alpharep
+    def test_iterdir_follows_archive_order(self, alpharep):
+        root = zipfile.Path(alpharep)
+        assert [path.name for path in root.iterdir()] == [
+            'a.txt',
+            'n.txt',
+            'b',
+            'g',
+            'j',
+        ]
 
     @pass_alpharep
     def test_is_file_missing(self, alpharep):
@@ -111,7 +126,7 @@ class TestPath(unittest.TestCase):
     @pass_alpharep
     def test_iterdir_on_file(self, alpharep):
         root = zipfile.Path(alpharep)
-        a, n, b, g, j = root.iterdir()  # noqa: RUF059
+        a = root / 'a.txt'
         with self.assertRaises(NotADirectoryError):
             a.iterdir()
 
@@ -126,7 +141,7 @@ class TestPath(unittest.TestCase):
     @pass_alpharep
     def test_open(self, alpharep):
         root = zipfile.Path(alpharep)
-        a, n, b, g, j = root.iterdir()  # noqa: RUF059
+        a = root / 'a.txt'
         with a.open(encoding="utf-8") as strm:
             data = strm.read()
         self.assertEqual(data, "content of a")
@@ -233,7 +248,7 @@ class TestPath(unittest.TestCase):
     @pass_alpharep
     def test_read(self, alpharep):
         root = zipfile.Path(alpharep)
-        a, n, b, g, j = root.iterdir()  # noqa: RUF059
+        a = root / 'a.txt'
         assert a.read_text(encoding="utf-8") == "content of a"
         # Also check positional encoding arg (gh-101144).
         assert a.read_text("utf-8") == "content of a"
@@ -300,7 +315,6 @@ class TestPath(unittest.TestCase):
         reflect that change.
         """
         root = zipfile.Path(alpharep)
-        a, n, b, g, j = root.iterdir()  # noqa: RUF059
         alpharep.writestr('foo.txt', 'foo')
         alpharep.writestr('bar/baz.txt', 'baz')
         assert any(child.name == 'foo.txt' for child in root.iterdir())
@@ -669,8 +683,7 @@ class TestPath(unittest.TestCase):
         zf.filename = ''
         root = zipfile.Path(zf)
         contents = root.iterdir()
-        assert next(contents).name == 'path?'
-        assert next(contents).name == 'V: NMS.flac'
+        assert sorted(path.name for path in contents) == ['V: NMS.flac', 'path?']
         assert root.joinpath('V: NMS.flac').read_bytes() == b"fLaC..."
 
     def test_backslash_not_separator(self):
